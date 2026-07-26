@@ -18,6 +18,66 @@ Construímos um orquestrador de eventos em **n8n** acoplado ao **Supabase** para
 - **Transcrição de Áudio:** Áudios no WhatsApp (Evolution API) são baixados e transcritos utilizando OpenAI Whisper rodando de forma ultra-rápida via Groq.
 - **Engenharia Fail-Safe:** O fluxo avalia booleanos estritos para impedir que o bot interaja erroneamente em grupos de WhatsApp corporativos.
 
+## 🏗️ Diagrama de Arquitetura
+
+```mermaid
+flowchart TD
+    %% Entidades Externas
+    Cliente((WhatsApp\nCliente))
+    Agente((Atendente\nClickUp))
+    
+    %% Sistemas Auxiliares
+    Evolution[Evolution API\nGateway WhatsApp]
+    Groq[Groq API\nWhisper]
+    Dify[Classificador IA\nLLM Especialista]
+    Supabase[(Supabase\nPostgreSQL)]
+    ClickUp[ClickUp\nGestão de Tickets]
+    
+    %% Workflows n8n
+    subgraph n8n_Core [n8n - Motor de Orquestração]
+        WF_Entrada[nexlog_v5_entrada]
+        WF_Especialistas[nexlog_v5_especialistas]
+        WF_Encerramento[nexlog_v5_encerramento]
+    end
+
+    %% Fluxo de Recebimento
+    Cliente -- Mensagem/Áudio --> Evolution
+    Evolution -- Webhook --> WF_Entrada
+    
+    %% Tratamento de Áudio
+    WF_Entrada -- Baixa Binário --> Evolution
+    WF_Entrada -- Envia Áudio --> Groq
+    Groq -- Retorna Transcrição --> WF_Entrada
+    
+    %% Fluxo de Estado e IA
+    WF_Entrada -- Atualiza Sessão --> Supabase
+    WF_Entrada -- Payload --> WF_Especialistas
+    WF_Especialistas -- Analisa Intenção --> Dify
+    Dify -- Retorna Score (1-5) --> WF_Especialistas
+    
+    %% Roteamento
+    WF_Especialistas -- Score Alto --> Evolution
+    WF_Especialistas -- Score Baixo (Transbordo) --> ClickUp
+    WF_Especialistas -- Salva Ticket --> Supabase
+    
+    %% Handoff Humano
+    Agente -- Resolve Task --> ClickUp
+    ClickUp -- Webhook --> WF_Encerramento
+    WF_Encerramento -- Resposta Final --> Evolution
+    Evolution -- Notifica --> Cliente
+
+    %% Estilização
+    classDef api fill:#412991,stroke:#fff,stroke-width:2px,color:#fff
+    classDef n8n fill:#FF6D5W,stroke:#fff,stroke-width:2px,color:#fff
+    classDef db fill:#3ECF8E,stroke:#fff,stroke-width:2px,color:#fff
+    classDef clickup fill:#7B68EE,stroke:#fff,stroke-width:2px,color:#fff
+    
+    class Groq,Dify api
+    class Supabase db
+    class ClickUp clickup
+    class WF_Entrada,WF_Especialistas,WF_Encerramento n8n
+```
+
 ## ⚙️ Como usar este repositório
 
 Os fluxos (Workflows) estão exportados em formato JSON prontos para serem importados no seu n8n.
