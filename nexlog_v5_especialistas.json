@@ -1,0 +1,1186 @@
+{
+  "name": "nexlog_v5_especialistas",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "when0000-call-0000-0000-000000000001",
+      "name": "Quando_Chamado"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ea6b7542-8b4f-4a68-a52b-a8dd2b9395e2",
+              "leftValue": "={{ $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        -96
+      ],
+      "id": "b78ff48c-4551-4a99-ac1a-5046d35aebf7",
+      "name": "Roteador_Status_Provisionamento"
+    },
+    {
+      "parameters": {
+        "tableId": "tickets_nexlog",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "categoria",
+              "fieldValue": "={{ $('Quando_Chamado').item.json.Transformador_Sanitizar_Payload_IA.categoria }}"
+            },
+            {
+              "fieldId": "prioridade",
+              "fieldValue": "={{ $('Quando_Chamado').item.json.Transformador_Sanitizar_Payload_IA.prioridade || 'Media' }}"
+            },
+            {
+              "fieldId": "resumo",
+              "fieldValue": "={{ $('Quando_Chamado').item.json.Transformador_Sanitizar_Payload_IA.resumo || '' }}"
+            },
+            {
+              "fieldId": "sugestao",
+              "fieldValue": "={{ $('Quando_Chamado').item.json.Transformador_Sanitizar_Payload_IA.sugestao_resposta || '' }}"
+            },
+            {
+              "fieldId": "texto_original",
+              "fieldValue": "={{ $('Quando_Chamado').item.json.Webhook.body.mensagem }}"
+            },
+            {
+              "fieldId": "score_confianca",
+              "fieldValue": "={{ $('Quando_Chamado').item.json.Transformador_Sanitizar_Payload_IA.score_confianca }}"
+            },
+            {
+              "fieldId": "telefone",
+              "fieldValue": "={{ $('Quando_Chamado').item.json.Webhook.body.telefone }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "aguardando_retorno"
+            },
+            {
+              "fieldId": "qtd_interacoes",
+              "fieldValue": "=1"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        -96
+      ],
+      "id": "74ff7c3e-3d68-4446-a943-e07f2e418e3f",
+      "name": "BD_Inicializar_Novo_Ticket",
+      "credentials": {
+        "placeholder": "API_CREDENTIALS_REMOVED_FOR_SECURITY"
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "tickets_nexlog",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "sugestao",
+              "fieldValue": "={{ $('Quando_Chamado').item.json.Transformador_Sanitizar_Payload_IA.sugestao_resposta }}"
+            },
+            {
+              "fieldId": "categoria",
+              "fieldValue": "={{ $('Quando_Chamado').item.json.Transformador_Sanitizar_Payload_IA.categoria }}"
+            },
+            {
+              "fieldId": "score_confianca",
+              "fieldValue": "={{ $('Quando_Chamado').item.json.Transformador_Sanitizar_Payload_IA.score_confianca }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        96
+      ],
+      "id": "ef12ada1-bffe-47e5-9585-159055ed80bc",
+      "name": "BD_Salvar_Primeira_Interacao",
+      "credentials": {
+        "placeholder": "API_CREDENTIALS_REMOVED_FOR_SECURITY"
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "2d06717e-02bc-4fcf-884e-025c6c5d46cb",
+              "leftValue": "={{ $json.score_confianca }}",
+              "rightValue": 2,
+              "operator": {
+                "type": "number",
+                "operation": "lessEqual"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        0
+      ],
+      "id": "6bf760ca-4405-4727-8f8a-2ea411063fd8",
+      "name": "Validador_Integridade_Payload"
+    },
+    {
+      "parameters": {
+        "team": "90171165706",
+        "space": "90175352415",
+        "folder": "90178343894",
+        "list": "901713821341",
+        "name": "triagem",
+        "additionalFields": {
+          "content": "= {{ $json.resumo }}",
+          "markdownContent": false
+        }
+      },
+      "type": "n8n-nodes-base.clickUp",
+      "typeVersion": 1,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "751f46d4-a124-4d58-b8b3-69014fbe5a56",
+      "name": "Gera uma Task caso a i.a não compreenda a solicitação do usuario",
+      "credentials": {
+        "placeholder": "API_CREDENTIALS_REMOVED_FOR_SECURITY"
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "tickets_nexlog",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $if($('BD_Inicializar_Novo_Ticket').isExecuted, $('BD_Inicializar_Novo_Ticket').first().json.id, $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.id) }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "clickup_url",
+              "fieldValue": "={{ $json.url }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "6a74f6ba-ac22-4524-a40e-e6a716cd8875",
+      "name": "Salva Link no Clickup",
+      "credentials": {
+        "placeholder": "API_CREDENTIALS_REMOVED_FOR_SECURITY"
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2e55a2ed-8c62-4ef7-b9fe-eaf0926e14af",
+              "name": "categoria",
+              "value": "={{ $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.categoria }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        192
+      ],
+      "id": "0cb7cf5a-8c5c-4842-afcb-5d65b344fa18",
+      "name": "Transformador_Normalizar_Contexto"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.categoria }}",
+                    "rightValue": "Financeiro",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "26be7f4c-c84c-431d-a8c5-60dc94ed3c14"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Setor Financeiro"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "119b54dc-172d-4b89-bde6-102995470e02",
+                    "leftValue": "={{ $json.categoria }}",
+                    "rightValue": "Tecnico",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Setor Tecnico"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ac6764d6-e7cc-4c99-8797-e6ee683cece7",
+                    "leftValue": "={{ $json.categoria }}",
+                    "rightValue": "Atendimento_Geral",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Suporte/FAQ"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1344,
+        80
+      ],
+      "id": "7073c990-0d56-418e-a57c-9b738c0fd373",
+      "name": "Despachante_Roteamento_Contextual"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal/v1/workflows/run",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_API_TOKEN_HERE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ \n  JSON.stringify({\n    \"inputs\": {\n      \"ticket_texto\": $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.id ? $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.texto_original + '\\n\\n[Nova Mensagem do Cliente]: ' + $('Quando_Chamado').item.json.Webhook.body.mensagem : $('Quando_Chamado').item.json.Webhook.body.mensagem\n    },\n    \"response_mode\": \"blocking\",\n    \"user\": $('Quando_Chamado').item.json.Webhook.body.telefone\n  }) \n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1360,
+        -96
+      ],
+      "id": "0ade250b-6512-4f8b-9071-0aca31b0e448",
+      "name": "IA_Especialista_Dominio_Financeiro",
+      "credentials": {
+        "placeholder": "API_CREDENTIALS_REMOVED_FOR_SECURITY"
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal/v1/workflows/run",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_API_TOKEN_HERE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ \n  JSON.stringify({\n    \"inputs\": {\n      \"ticket_texto\": $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.id ? $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.texto_original + '\\n\\n[Nova Mensagem do Cliente]: ' + $('Quando_Chamado').item.json.Webhook.body.mensagem : $('Quando_Chamado').item.json.Webhook.body.mensagem\n    },\n    \"response_mode\": \"blocking\",\n    \"user\": $('Quando_Chamado').item.json.Webhook.body.telefone\n  }) \n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1360,
+        80
+      ],
+      "id": "111ea036-771f-4e89-8d0a-97d31a893d8d",
+      "name": "IA_Especialista_Dominio_Tecnico",
+      "credentials": {
+        "placeholder": "API_CREDENTIALS_REMOVED_FOR_SECURITY"
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal/v1/workflows/run",
+        "authentication": "none",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_API_TOKEN_HERE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ \n  JSON.stringify({\n    \"inputs\": {\n      \"ticket_texto\": $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.id \n        ? $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.texto_original + '\\n\\n[Nova Mensagem do Cliente]: ' + $('Quando_Chamado').item.json.Webhook.body.mensagem \n        : $('Quando_Chamado').item.json.Webhook.body.mensagem\n    },\n    \"response_mode\": \"blocking\",\n    \"user\": $('Quando_Chamado').item.json.Webhook.body.telefone\n  }) \n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1360,
+        256
+      ],
+      "id": "aa000001-faq0-0000-0000-000000000001",
+      "name": "IA_Especialista_Dominio_FAQ"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ext-001",
+              "name": "status_atendimento",
+              "value": "={{ (() => { const raw = $json.data?.outputs?.Resultado; if (!raw) throw new Error('[Extrator] Resultado ausente'); const m = raw.match(/\\{[\\s\\S]*\\}/); if (!m) throw new Error('[Extrator] JSON não encontrado'); return JSON.parse(m[0]).status_atendimento; })() }}",
+              "type": "string"
+            },
+            {
+              "id": "ext-002",
+              "name": "resposta_cliente",
+              "value": "={{ (() => { const raw = $json.data?.outputs?.Resultado; const m = raw.match(/\\{[\\s\\S]*\\}/); return JSON.parse(m[0]).resposta_cliente; })() }}",
+              "type": "string"
+            },
+            {
+              "id": "ext-003",
+              "name": "categoria_atendimento",
+              "value": "={{ (() => { const raw = $json.data?.outputs?.Resultado; const m = raw.match(/\\{[\\s\\S]*\\}/); return JSON.parse(m[0]).categoria || ''; })() }}",
+              "type": "string"
+            },
+            {
+              "id": "ext-004",
+              "name": "motivo_transbordo",
+              "value": "={{ (() => { const raw = $json.data?.outputs?.Resultado; const m = raw.match(/\\{[\\s\\S]*\\}/); if (!m) return ''; try { return JSON.parse(m[0]).motivo_transbordo || ''; } catch(e) { return ''; } })() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1600,
+        80
+      ],
+      "id": "bb000001-ext0-0000-0000-000000000001",
+      "name": "Extrator_Output_Especialista"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.status_atendimento }}",
+                    "rightValue": "continuar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "63c8a3ab-58e9-4fd2-9bc8-f7ba6012f09f"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Continuar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "01da12cd-6a0f-4002-84fc-37ad8898318f",
+                    "leftValue": "={{ $json.status_atendimento }}",
+                    "rightValue": "resolvido",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Resolvido"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "f7798aa2-331b-4abf-a4cf-a6b2295ff855",
+                    "leftValue": "={{ $json.status_atendimento }}",
+                    "rightValue": "transbordo",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Transbordo"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1824,
+        80
+      ],
+      "id": "045e71f3-098d-4a02-b13b-9e016d79689b",
+      "name": "Roteador_Resolucao_Especialista"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "tickets_nexlog",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $if($('BD_Inicializar_Novo_Ticket').isExecuted, $('BD_Inicializar_Novo_Ticket').first().json.id, $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.id) }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "texto_original",
+              "fieldValue": "={{ $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.texto_original ? $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.texto_original + '\\n\\n[Nova Mensagem do Cliente]: ' + $('Quando_Chamado').item.json.Webhook.body.mensagem + '\\n\\n[Assistente]: ' + $('Extrator_Output_Especialista').first().json.resposta_cliente : $('Quando_Chamado').item.json.Webhook.body.mensagem + '\\n\\n[Assistente]: ' + $('Extrator_Output_Especialista').first().json.resposta_cliente }}"
+            },
+            {
+              "fieldId": "categoria",
+              "fieldValue": "={{ $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.categoria || $('Quando_Chamado').item.json.Transformador_Sanitizar_Payload_IA.categoria }}"
+            },
+            {
+              "fieldId": "qtd_interacoes",
+              "fieldValue": "={{ ($('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.qtd_interacoes || 0) + 1 }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2048,
+        -16
+      ],
+      "id": "3a2b3a43-9c94-41db-92fe-f984a558108c",
+      "name": "BD_Atualizar_Memoria_Contextual",
+      "credentials": {
+        "placeholder": "API_CREDENTIALS_REMOVED_FOR_SECURITY"
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "tickets_nexlog",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $if($('BD_Inicializar_Novo_Ticket').isExecuted, $('BD_Inicializar_Novo_Ticket').first().json.id, $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.id) }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "resolvido"
+            },
+            {
+              "fieldId": "texto_original",
+              "fieldValue": "={{ $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.texto_original ? $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.texto_original + '\\n\\n[Nova Mensagem do Cliente]: ' + $('Quando_Chamado').item.json.Webhook.body.mensagem + '\\n\\n[Assistente - RESOLVIDO]: ' + $('Extrator_Output_Especialista').first().json.resposta_cliente : $('Quando_Chamado').item.json.Webhook.body.mensagem + '\\n\\n[Assistente - RESOLVIDO]: ' + $('Extrator_Output_Especialista').first().json.resposta_cliente }}"
+            },
+            {
+              "fieldId": "qtd_interacoes",
+              "fieldValue": "={{ ($('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.qtd_interacoes || 0) + 1 }}"
+            },
+            {
+              "fieldId": "updated_at",
+              "fieldValue": "={{ $now }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2048,
+        80
+      ],
+      "id": "aa000002-res0-0000-0000-000000000002",
+      "name": "BD_Fechar_Ticket_Resolvido",
+      "credentials": {
+        "placeholder": "API_CREDENTIALS_REMOVED_FOR_SECURITY"
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "tickets_nexlog",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $if($('BD_Inicializar_Novo_Ticket').isExecuted, $('BD_Inicializar_Novo_Ticket').first().json.id, $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.id) }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "transbordo"
+            },
+            {
+              "fieldId": "motivo_transbordo",
+              "fieldValue": "={{ $('Extrator_Output_Especialista').first().json.motivo_transbordo }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2048,
+        240
+      ],
+      "id": "aa000003-trb0-0000-0000-000000000003",
+      "name": "BD_Registrar_Transbordo",
+      "credentials": {
+        "placeholder": "API_CREDENTIALS_REMOVED_FOR_SECURITY"
+      }
+    },
+    {
+      "parameters": {
+        "team": "90171165706",
+        "space": "90175352415",
+        "folder": "90178343894",
+        "list": "901713821341",
+        "name": "={{ $json.status_atendimento === 'transbordo' ? '[TRANSBORDO] ' + $json.categoria_atendimento : '[HUMANO SOLICITADO] ' + $json.categoria_atendimento }}",
+        "additionalFields": {
+          "content": "={{ $json.resposta_cliente }}",
+          "markdownContent": false
+        }
+      },
+      "type": "n8n-nodes-base.clickUp",
+      "typeVersion": 1,
+      "position": [
+        2272,
+        240
+      ],
+      "id": "aa000004-clk0-0000-0000-000000000004",
+      "name": "ClickUp_Criar_Task_Transbordo",
+      "credentials": {
+        "placeholder": "API_CREDENTIALS_REMOVED_FOR_SECURITY"
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "tickets_nexlog",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $if($('BD_Inicializar_Novo_Ticket').isExecuted, $('BD_Inicializar_Novo_Ticket').first().json.id, $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.id) }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "clickup_url",
+              "fieldValue": "={{ $json.url }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2496,
+        240
+      ],
+      "id": "aa000005-lnk0-0000-0000-000000000005",
+      "name": "BD_Salvar_Link_Transbordo",
+      "credentials": {
+        "placeholder": "API_CREDENTIALS_REMOVED_FOR_SECURITY"
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ret-msg-001",
+              "name": "mensagem",
+              "value": "={{ $('Extrator_Output_Especialista').first().json.resposta_cliente }}",
+              "type": "string"
+            },
+            {
+              "id": "ret-sts-001",
+              "name": "status_ticket",
+              "value": "={{ $('Extrator_Output_Especialista').first().json.status_atendimento || 'transbordo_ou_pendente' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2720,
+        80
+      ],
+      "id": "ret00000-res0-0000-0000-000000000001",
+      "name": "Retornar_Resposta"
+    },
+    {
+      "parameters": {
+        "content": "## 🤖 NEXLOG — ESPECIALISTAS\n\nSub-workflow chamado pelo fluxo principal.\nRecebe dados classificados, provisiona o ticket,\ndespacha para o agente correto e retorna\n`{ mensagem, status_ticket }` ao pai.\n\n**Fluxo:** Provisiona → Despacha → IA → Resolve → Retorna",
+        "height": 200,
+        "width": 380
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -100
+      ],
+      "id": "stk-esp-001",
+      "name": "Sticky — Especialistas Info"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "cond-bypassed-triagem",
+              "leftValue": "={{ $('Quando_Chamado').item.json.bypassed_triagem }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        80
+      ],
+      "id": "rot00000-ent0-esp0-0000-000000000001",
+      "name": "Roteador_Entrada_Especialistas"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "rtp-msg-001",
+              "name": "mensagem",
+              "value": "Recebi sua mensagem! Nossa equipe foi notificada e irá analisá-la. Entraremos em contato em breve.",
+              "type": "string"
+            },
+            {
+              "id": "rtp-sts-001",
+              "name": "status_ticket",
+              "value": "triagem_pendente",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        -240
+      ],
+      "id": "rsp00000-trg0-0000-0000-000000000001",
+      "name": "Resposta_Triagem_Pendente"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "nf-cat-001",
+              "name": "categoria",
+              "value": "={{ $('Quando_Chamado').item.json.BD_Consultar_Sessao_Ativa.categoria || $('Quando_Chamado').item.json.Transformador_Sanitizar_Payload_IA.categoria || 'Atendimento_Geral' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        80
+      ],
+      "id": "nrm00000-fin0-0000-0000-000000000001",
+      "name": "Normalizar_Categoria_Final"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Quando_Chamado": {
+      "main": [
+        [
+          {
+            "node": "Roteador_Entrada_Especialistas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Roteador_Entrada_Especialistas": {
+      "main": [
+        [
+          {
+            "node": "Transformador_Normalizar_Contexto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Roteador_Status_Provisionamento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Roteador_Status_Provisionamento": {
+      "main": [
+        [
+          {
+            "node": "BD_Inicializar_Novo_Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "BD_Salvar_Primeira_Interacao",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BD_Inicializar_Novo_Ticket": {
+      "main": [
+        [
+          {
+            "node": "Validador_Integridade_Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BD_Salvar_Primeira_Interacao": {
+      "main": [
+        [
+          {
+            "node": "Validador_Integridade_Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validador_Integridade_Payload": {
+      "main": [
+        [
+          {
+            "node": "Gera uma Task caso a i.a não compreenda a solicitação do usuario",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalizar_Categoria_Final",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gera uma Task caso a i.a não compreenda a solicitação do usuario": {
+      "main": [
+        [
+          {
+            "node": "Salva Link no Clickup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salva Link no Clickup": {
+      "main": [
+        [
+          {
+            "node": "Resposta_Triagem_Pendente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transformador_Normalizar_Contexto": {
+      "main": [
+        [
+          {
+            "node": "Normalizar_Categoria_Final",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Despachante_Roteamento_Contextual": {
+      "main": [
+        [
+          {
+            "node": "IA_Especialista_Dominio_Financeiro",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "IA_Especialista_Dominio_Tecnico",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "IA_Especialista_Dominio_FAQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IA_Especialista_Dominio_Financeiro": {
+      "main": [
+        [
+          {
+            "node": "Extrator_Output_Especialista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IA_Especialista_Dominio_Tecnico": {
+      "main": [
+        [
+          {
+            "node": "Extrator_Output_Especialista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IA_Especialista_Dominio_FAQ": {
+      "main": [
+        [
+          {
+            "node": "Extrator_Output_Especialista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extrator_Output_Especialista": {
+      "main": [
+        [
+          {
+            "node": "Roteador_Resolucao_Especialista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Roteador_Resolucao_Especialista": {
+      "main": [
+        [
+          {
+            "node": "BD_Atualizar_Memoria_Contextual",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "BD_Fechar_Ticket_Resolvido",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "BD_Registrar_Transbordo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BD_Atualizar_Memoria_Contextual": {
+      "main": [
+        [
+          {
+            "node": "Retornar_Resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BD_Fechar_Ticket_Resolvido": {
+      "main": [
+        [
+          {
+            "node": "Retornar_Resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BD_Registrar_Transbordo": {
+      "main": [
+        [
+          {
+            "node": "ClickUp_Criar_Task_Transbordo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ClickUp_Criar_Task_Transbordo": {
+      "main": [
+        [
+          {
+            "node": "BD_Salvar_Link_Transbordo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BD_Salvar_Link_Transbordo": {
+      "main": [
+        [
+          {
+            "node": "Retornar_Resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar_Categoria_Final": {
+      "main": [
+        [
+          {
+            "node": "Despachante_Roteamento_Contextual",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d15b473e-a9c9-48e8-bb9b-423067b1cc72",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "YOUR_INSTANCE_ID"
+  },
+  "tags": []
+}

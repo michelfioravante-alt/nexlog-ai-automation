@@ -1,0 +1,1042 @@
+{
+  "name": "nexlog_v5_entrada",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "triagem-nexlog",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        -80
+      ],
+      "id": "92c379bc-b120-4141-bdde-e63be6608d32",
+      "name": "Webhook",
+      "webhookId": "YOUR_WEBHOOK_ID_HERE"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -496
+      ],
+      "id": "6016973b-1464-4c9b-9a9f-dee890b4490a",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "tableId": "logs_erros",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "node",
+              "fieldValue": "={{ $json.workflow.name }}"
+            },
+            {
+              "fieldId": "mensagem_erro",
+              "fieldValue": "={{ $json.execution.error.message }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        224,
+        -496
+      ],
+      "id": "c676d0ae-31d3-461b-b325-6b683452a242",
+      "name": "Banco SQL que registra os erros de fluxo",
+      "credentials": {
+        "placeholder": "API_CREDENTIALS_REMOVED_FOR_SECURITY"
+      }
+    },
+    {
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "audio-check-001",
+                    "leftValue": "={{ $json.body.tipo }}",
+                    "rightValue": "audio",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "output": 0,
+              "renameOutput": true,
+              "outputKey": "Audio"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "imagem-check-001",
+                    "leftValue": "={{ $json.body.tipo }}",
+                    "rightValue": "imagem",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "output": 1,
+              "renameOutput": true,
+              "outputKey": "Imagem"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        224,
+        -280
+      ],
+      "id": "det00000-tipo-0000-0000-000000000001",
+      "name": "Detector_Tipo_Mensagem"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/audio/transcriptions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_API_TOKEN_HERE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "model",
+              "value": "whisper-large-v3"
+            },
+            {
+              "name": "language",
+              "value": "pt"
+            },
+            {
+              "name": "response_format",
+              "value": "json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        -400
+      ],
+      "id": "trns0000-whs0-0000-0000-000000000001",
+      "name": "Transcrever_Audio_Whisper"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "prep-msg-001",
+              "name": "body.mensagem",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "prep-tel-001",
+              "name": "body.telefone",
+              "value": "={{ $('Unificar_Payload').first().json.body.telefone }}",
+              "type": "string"
+            },
+            {
+              "id": "prep-tipo-001",
+              "name": "body.tipo",
+              "value": "texto",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        672,
+        -400
+      ],
+      "id": "prep0000-trx0-0000-0000-000000000001",
+      "name": "Preparar_Texto_Transcrito"
+    },
+    {
+      "parameters": {
+        "tableId": "tickets_nexlog",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "telefone",
+              "fieldValue": "={{ $('Unificar_Payload').first().json.body.telefone }}"
+            },
+            {
+              "fieldId": "categoria",
+              "fieldValue": "Tecnico"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "transbordo"
+            },
+            {
+              "fieldId": "prioridade",
+              "fieldValue": "Media"
+            },
+            {
+              "fieldId": "resumo",
+              "fieldValue": "Cliente enviou imagem/arquivo - requer análise humana"
+            },
+            {
+              "fieldId": "motivo_transbordo",
+              "fieldValue": "Mídia recebida: imagem ou arquivo enviado pelo cliente requer análise da equipe"
+            },
+            {
+              "fieldId": "score_confianca",
+              "fieldValue": "1"
+            },
+            {
+              "fieldId": "texto_original",
+              "fieldValue": "[MÍDIA] Usuário enviou imagem/arquivo via WhatsApp"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        -160
+      ],
+      "id": "bdrg0000-img0-0000-0000-000000000001",
+      "name": "BD_Registrar_Midia_Imagem",
+      "credentials": {
+        "placeholder": "API_CREDENTIALS_REMOVED_FOR_SECURITY"
+      }
+    },
+    {
+      "parameters": {
+        "team": "90171165706",
+        "space": "90175352415",
+        "folder": "90178343894",
+        "list": "901713821341",
+        "name": "={{ '[MÍDIA] Imagem recebida de ' + $('Unificar_Payload').first().json.body.telefone }}",
+        "additionalFields": {
+          "content": "={{ 'Cliente enviou imagem via WhatsApp.\\n\\nTelefone: ' + $('Unificar_Payload').first().json.body.telefone + '\\nData: ' + $now.format('DD/MM/YYYY HH:mm') + '\\n\\nAção necessária: analisar imagem e responder ao cliente.' }}",
+          "markdownContent": false
+        }
+      },
+      "type": "n8n-nodes-base.clickUp",
+      "typeVersion": 1,
+      "position": [
+        672,
+        -160
+      ],
+      "id": "clkp0000-img0-0000-0000-000000000001",
+      "name": "ClickUp_Criar_Task_Imagem",
+      "credentials": {
+        "placeholder": "API_CREDENTIALS_REMOVED_FOR_SECURITY"
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "resp-img-001",
+              "name": "mensagem",
+              "value": "Recebi sua imagem! 📎 Nossa equipe especializada vai analisá-la e retornar em breve. Um ticket foi criado para você e entraremos em contato em breve.",
+              "type": "string"
+            },
+            {
+              "id": "resp-img-002",
+              "name": "status_ticket",
+              "value": "transbordo",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        -160
+      ],
+      "id": "resp0000-img0-0000-0000-000000000001",
+      "name": "Resposta_Imagem_Webhook"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "tickets_nexlog",
+        "returnAll": true,
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telefone",
+              "condition": "eq",
+              "keyValue": "={{ $json.body.telefone }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "aguardando_retorno"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        224,
+        -80
+      ],
+      "id": "d48c9978-4ee8-4ad8-a723-cf34f6020e79",
+      "name": "BD_Consultar_Sessao_Ativa",
+      "alwaysOutputData": true,
+      "credentials": {
+        "placeholder": "API_CREDENTIALS_REMOVED_FOR_SECURITY"
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "bypass-id-001",
+                    "leftValue": "={{ $json.id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    }
+                  },
+                  {
+                    "id": "bypass-cat-001",
+                    "leftValue": "={{ $json.categoria }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Sessão Ativa com Contexto"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        -80
+      ],
+      "id": "de85fea4-af76-47bb-867a-2060e506fbfd",
+      "name": "Roteador_Estado_da_Sessao"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal/v1/workflows/run",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_API_TOKEN_HERE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ \n  JSON.stringify({\n    \"inputs\": {\n      \"ticket_texto\": $('BD_Consultar_Sessao_Ativa').item.json.id \n        ? $('BD_Consultar_Sessao_Ativa').item.json.texto_original + '\\n\\n[Nova Mensagem do Cliente]: ' + $('Unificar_Payload').item.json.body.mensagem \n        : $('Unificar_Payload').item.json.body.mensagem\n    },\n    \"response_mode\": \"blocking\",\n    \"user\": $('Unificar_Payload').item.json.body.telefone\n  }) \n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1120,
+        -176
+      ],
+      "id": "33b80c18-7faa-4741-918d-aa376ca5f672",
+      "name": "IA_Classificador_de_Intencao",
+      "credentials": {
+        "placeholder": "API_CREDENTIALS_REMOVED_FOR_SECURITY"
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extrai e valida o JSON retornado pelo agente Dify\nconst raw = items[0].json?.data?.outputs?.Resultado;\n\nif (!raw) {\n  throw new Error('[Sanitizar] Campo Resultado ausente na resposta da IA. Payload: ' + JSON.stringify(items[0].json));\n}\n\nconst match = raw.match(/\\{[\\s\\S]*\\}/);\nif (!match) {\n  throw new Error('[Sanitizar] Nenhum JSON encontrado na resposta da IA. Raw: ' + raw);\n}\n\nlet parsed;\ntry {\n  parsed = JSON.parse(match[0]);\n} catch (e) {\n  throw new Error('[Sanitizar] JSON malformado na resposta da IA. Raw: ' + raw);\n}\n\n// Valida campos obrigatórios\nconst required = ['categoria', 'score_confianca'];\nconst missing = required.filter(k => parsed[k] === undefined || parsed[k] === null);\nif (missing.length > 0) {\n  throw new Error('[Sanitizar] Campos obrigatórios ausentes: ' + missing.join(', ') + '. Parsed: ' + JSON.stringify(parsed));\n}\n\nreturn [{ json: parsed }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        -176
+      ],
+      "id": "bfe395b0-ae7e-44d7-8d36-360583e471ff",
+      "name": "Transformador_Sanitizar_Payload_IA"
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "uQmt37TVOm1V5rmR",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        2064,
+        -80
+      ],
+      "id": "exec0000-esp0-0000-0000-000000000001",
+      "name": "Executar_Fluxo_Especialistas"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "evolution-nexlog",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -400,
+        200
+      ],
+      "id": "evol0000-whk0-0000-0000-000000000001",
+      "name": "Webhook_Evolution_API",
+      "webhookId": "YOUR_WEBHOOK_ID_HERE",
+      "notes": "PRODUÇÃO: conectar saída deste nó ao Normalizar_Payload_Evolution. Configurar URL no painel Evolution API: POST /webhook-test/evolution-nexlog"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "evol-tel-001",
+              "name": "body.telefone",
+              "value": "={{ $json.body.data.key.remoteJid.replace('@s.whatsapp.net','').replace('@g.us','') }}",
+              "type": "string"
+            },
+            {
+              "id": "evol-msg-001",
+              "name": "body.mensagem",
+              "value": "={{ $json.body.data.message.conversation || $json.body.data.message.extendedTextMessage?.text || $json.body.data.message.imageMessage?.caption || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "evol-tipo-001",
+              "name": "body.tipo",
+              "value": "={{ ['audioMessage','pttMessage'].includes($json.body.data.messageType) ? 'audio' : ($json.body.data.messageType === 'imageMessage' ? 'imagem' : 'texto') }}",
+              "type": "string"
+            },
+            {
+              "id": "evol-audio-001",
+              "name": "body.audio_url",
+              "value": "={{ $json.body.data.message.audioMessage?.url || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "evol-nome-001",
+              "name": "body.nome_cliente",
+              "value": "={{ $json.body.data.pushName || 'Cliente' }}",
+              "type": "string"
+            },
+            {
+              "id": "evol-evento-001",
+              "name": "body.evento",
+              "value": "={{ $json.body.event }}",
+              "type": "string"
+            },
+            {
+              "id": "evol-fromme-001",
+              "name": "body.fromMe",
+              "value": "={{ !!$json.body.data?.key?.fromMe }}",
+              "type": "boolean"
+            },
+            {
+              "id": "evol-isgroup-001",
+              "name": "body.isGroup",
+              "value": "={{ !!$json.body.data?.key?.remoteJid?.endsWith('@g.us') }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -160,
+        200
+      ],
+      "id": "evol0000-nrm0-0000-0000-000000000001",
+      "name": "Normalizar_Payload_Evolution",
+      "notes": "Converte payload Evolution API para o formato padrão do fluxo. Conectar saída ao Detector_Tipo_Mensagem quando for ao ar."
+    },
+    {
+      "parameters": {
+        "content": "## 📥 NEXLOG — ENTRADA (PRINCIPAL)\n\nPonto de entrada do sistema. Detecta tipo de mídia,\ngerencia sessão, classifica intenção e delega\npara o sub-workflow de especialistas.\n\n**⚠️ IMPORTANTE:** Após importar os 3 workflows,\ncole o ID do `nexlog_v5_especialistas` no nó\n`Executar_Fluxo_Especialistas`.",
+        "height": 210,
+        "width": 420
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -580
+      ],
+      "id": "stk-ent-001",
+      "name": "Sticky — Entrada Info"
+    },
+    {
+      "parameters": {
+        "content": "## 🔌 EVOLUTION API (PRODUÇÃO)\nDesconectado — pronto para usar.\n\nConectar: `Webhook_Evolution_API`\n→ `Normalizar_Payload_Evolution`\n→ `Detector_Tipo_Mensagem`",
+        "height": 140,
+        "width": 340
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        140
+      ],
+      "id": "stk-ent-002",
+      "name": "Sticky — Evolution Info"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Obter dados do Webhook (PowerShell ou WhatsApp)\nlet webhookTel  = '';\nlet webhookMsg  = '';\nlet webhookNome = 'Cliente';\ntry {\n  // Primeiro tenta obter do WhatsApp/Evolution\n  const whEvol = $('Normalizar_Payload_Evolution');\n  if (whEvol && whEvol.first()) {\n    webhookTel  = whEvol.first().json.body.telefone    || '';\n    webhookMsg  = whEvol.first().json.body.mensagem    || '';\n    webhookNome = whEvol.first().json.body.nome_cliente || 'Cliente';\n  }\n} catch (e) {}\n\nif (!webhookTel) {\n  try {\n    // Fallback para o Webhook de teste (PowerShell)\n    const wh = $('Unificar_Payload');\n    if (wh && wh.first()) {\n      webhookTel  = wh.first().json.body.telefone    || '';\n      webhookMsg  = wh.first().json.body.mensagem    || '';\n      webhookNome = wh.first().json.body.nome_cliente || 'Cliente';\n    }\n  } catch (e) {}\n}\n\n// Obter dados da Sessão Ativa\nlet sessaoId       = null;\nlet sessaoTexto    = null;\nlet sessaoCategoria = null;\nlet sessaoQtd      = 0;\ntry {\n  const s = $('BD_Consultar_Sessao_Ativa');\n  if (s && s.first()) {\n    sessaoId        = s.first().json.id              || null;\n    sessaoTexto     = s.first().json.texto_original  || null;\n    sessaoCategoria = s.first().json.categoria       || null;\n    sessaoQtd       = Number(s.first().json.qtd_interacoes || 0);\n  }\n} catch (e) {}\n\n// Detectar se triagem foi pulada\nlet bypassedTriagem = true;\nlet classificacao   = null;\ntry {\n  const san = $('Transformador_Sanitizar_Payload_IA');\n  if (san && san.isExecuted) {\n    bypassedTriagem = false;\n    classificacao   = san.first().json;\n  }\n} catch (e) {\n  bypassedTriagem = true;\n}\n\nreturn [{\n  json: {\n    bypassed_triagem: bypassedTriagem,\n    Webhook: {\n      body: { telefone: webhookTel, mensagem: webhookMsg, nome_cliente: webhookNome }\n    },\n    BD_Consultar_Sessao_Ativa: {\n      id:              sessaoId,\n      texto_original:  sessaoTexto,\n      categoria:       sessaoCategoria,\n      qtd_interacoes:  sessaoQtd\n    },\n    Transformador_Sanitizar_Payload_IA: classificacao || {\n      categoria:       sessaoCategoria || 'Atendimento_Geral',\n      score_confianca: 1.0\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        -80
+      ],
+      "id": "prep-payload-esp-0001-0000-000000000001",
+      "name": "Preparar_Payload_Especialistas"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "cond-whatsapp",
+              "leftValue": "={{ $('Normalizar_Payload_Evolution').isExecuted }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2280,
+        -80
+      ],
+      "id": "se-vem-do-whatsapp-001",
+      "name": "Se_Vem_do_WhatsApp"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://evolution-api:8080/message/sendText/nexlog",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_API_KEY_HERE"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ \n  JSON.stringify({\n    \"number\": $('Normalizar_Payload_Evolution').first().json.body.telefone,\n    \"text\": $json.mensagem,\n    \"options\": {\n      \"delay\": Math.min(6000, Math.max(2000, $json.mensagem.length * 40)),\n      \"presence\": \"composing\"\n    }\n  }) \n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2520,
+        -180
+      ],
+      "id": "env-resp-whatsapp-001",
+      "name": "Enviar_Resposta_WhatsApp"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "uni-tel-001",
+              "name": "body.telefone",
+              "value": "={{ $json.body.telefone }}",
+              "type": "string"
+            },
+            {
+              "id": "uni-msg-001",
+              "name": "body.mensagem",
+              "value": "={{ $json.body.mensagem }}",
+              "type": "string"
+            },
+            {
+              "id": "uni-tipo-001",
+              "name": "body.tipo",
+              "value": "={{ $json.body.tipo || 'texto' }}",
+              "type": "string"
+            },
+            {
+              "id": "uni-audio-001",
+              "name": "body.audio_url",
+              "value": "={{ $json.body.audio_url || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "uni-nome-001",
+              "name": "body.nome_cliente",
+              "value": "={{ $json.body.nome_cliente || 'Cliente' }}",
+              "type": "string"
+            },
+            {
+              "id": "uni-evento-001",
+              "name": "body.evento",
+              "value": "={{ $json.body.evento || 'messages.upsert' }}",
+              "type": "string"
+            },
+            {
+              "id": "uni-fromme-001",
+              "name": "body.fromMe",
+              "value": "={{ !!$json.body?.fromMe }}",
+              "type": "boolean"
+            },
+            {
+              "id": "uni-isgroup-001",
+              "name": "body.isGroup",
+              "value": "={{ !!$json.body?.isGroup }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        20,
+        100
+      ],
+      "id": "uni00000-payl-0000-0000-000000000001",
+      "name": "Unificar_Payload"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "cond-filtrar",
+              "leftValue": "={{ $json.body.fromMe === false && $json.body.isGroup === false }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        120,
+        100
+      ],
+      "id": "filt-msg-0000-0000-0000-000000000001",
+      "name": "Filtrar_Mensagens"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.body.audio_url }}",
+        "responseFormat": "file",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        330,
+        -520
+      ],
+      "id": "evol0000-dwn0-0000-0000-000000000001",
+      "name": "Baixar_Audio_Evolution",
+      "notes": "Downloads the audio file from the Evolution API URL."
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Banco SQL que registra os erros de fluxo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Unificar_Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook_Evolution_API": {
+      "main": [
+        [
+          {
+            "node": "Normalizar_Payload_Evolution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar_Payload_Evolution": {
+      "main": [
+        [
+          {
+            "node": "Unificar_Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detector_Tipo_Mensagem": {
+      "main": [
+        [
+          {
+            "node": "Baixar_Audio_Evolution",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "BD_Registrar_Midia_Imagem",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "BD_Consultar_Sessao_Ativa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcrever_Audio_Whisper": {
+      "main": [
+        [
+          {
+            "node": "Preparar_Texto_Transcrito",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar_Texto_Transcrito": {
+      "main": [
+        [
+          {
+            "node": "BD_Consultar_Sessao_Ativa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BD_Registrar_Midia_Imagem": {
+      "main": [
+        [
+          {
+            "node": "ClickUp_Criar_Task_Imagem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ClickUp_Criar_Task_Imagem": {
+      "main": [
+        [
+          {
+            "node": "Resposta_Imagem_Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BD_Consultar_Sessao_Ativa": {
+      "main": [
+        [
+          {
+            "node": "Roteador_Estado_da_Sessao",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Roteador_Estado_da_Sessao": {
+      "main": [
+        [
+          {
+            "node": "Preparar_Payload_Especialistas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "IA_Classificador_de_Intencao",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IA_Classificador_de_Intencao": {
+      "main": [
+        [
+          {
+            "node": "Transformador_Sanitizar_Payload_IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transformador_Sanitizar_Payload_IA": {
+      "main": [
+        [
+          {
+            "node": "Preparar_Payload_Especialistas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar_Payload_Especialistas": {
+      "main": [
+        [
+          {
+            "node": "Executar_Fluxo_Especialistas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Executar_Fluxo_Especialistas": {
+      "main": [
+        [
+          {
+            "node": "Se_Vem_do_WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resposta_Imagem_Webhook": {
+      "main": [
+        [
+          {
+            "node": "Se_Vem_do_WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Se_Vem_do_WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Enviar_Resposta_WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unificar_Payload": {
+      "main": [
+        [
+          {
+            "node": "Filtrar_Mensagens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar_Mensagens": {
+      "main": [
+        [
+          {
+            "node": "Detector_Tipo_Mensagem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Baixar_Audio_Evolution": {
+      "main": [
+        [
+          {
+            "node": "Transcrever_Audio_Whisper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8ab8865b-3e59-442d-ae58-d7cb5abd81d5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "YOUR_INSTANCE_ID"
+  },
+  "tags": []
+}

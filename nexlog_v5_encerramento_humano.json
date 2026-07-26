@@ -1,0 +1,187 @@
+{
+  "name": "nexlog_v5_encerramento_humano",
+  "nodes": [
+    {
+      "parameters": {
+        "team": "90171165706",
+        "space": "90175352415",
+        "folder": "90178343894",
+        "list": "901713821341",
+        "events": [
+          "taskStatusUpdated"
+        ]
+      },
+      "type": "n8n-nodes-base.clickUpTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "aa000006-wbk0-0000-0000-000000000006",
+      "name": "ClickUp_Encerramento_Nativo",
+      "webhookId": "clickup-trigger-auto-gen",
+      "credentials": {
+        "placeholder": "API_CREDENTIALS_REMOVED_FOR_SECURITY"
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "clickup-status-check",
+              "leftValue": "={{ $json.status.status }}",
+              "rightValue": "closed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "aa000007-flt0-0000-0000-000000000007",
+      "name": "Filtro_Task_Fechada_ClickUp"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "tickets_nexlog",
+        "returnAll": true,
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "clickup_url",
+              "condition": "like",
+              "keyValue": "={{ '%' + $json.id + '%' }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "aa000008-bsc0-0000-0000-000000000008",
+      "name": "BD_Buscar_Ticket_Por_TaskId",
+      "credentials": {
+        "placeholder": "API_CREDENTIALS_REMOVED_FOR_SECURITY"
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "tickets_nexlog",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "resolvido_humano"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "aa000009-enc0-0000-0000-000000000009",
+      "name": "BD_Encerrar_Ticket_Resolvido_Humano",
+      "credentials": {
+        "placeholder": "API_CREDENTIALS_REMOVED_FOR_SECURITY"
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 👤 ENCERRAMENTO HUMANO\n\nAtivado quando agente N2 fecha a task no ClickUp.\nBusca o ticket pelo `clickup_url`, atualiza\nstatus para `resolvido_humano` e registra TMA.",
+        "height": 160,
+        "width": 360
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -120
+      ],
+      "id": "stk-enc-001",
+      "name": "Sticky — Encerramento Info"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "ClickUp_Encerramento_Nativo": {
+      "main": [
+        [
+          {
+            "node": "Filtro_Task_Fechada_ClickUp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtro_Task_Fechada_ClickUp": {
+      "main": [
+        [
+          {
+            "node": "BD_Buscar_Ticket_Por_TaskId",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "BD_Buscar_Ticket_Por_TaskId": {
+      "main": [
+        [
+          {
+            "node": "BD_Encerrar_Ticket_Resolvido_Humano",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b044903b-bc18-4296-b5dd-00e3f7abea5c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "YOUR_INSTANCE_ID"
+  },
+  "tags": []
+}
